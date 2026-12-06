@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: #F5F6F8; color: #333; }
+.page { width: min(1680px, 96vw); margin: 0 auto; padding: 36px 30px 16px; background: #F5F6F8; }
+
+/* === 并列布局 + 筛选按钮（v1.7.0）=== */
+.toolbar { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; background: #fff; border-radius: 12px; padding: 14px 18px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
+.toolbar button { border: 1px solid #D9E2EC; background: #F8F9FB; color: #1B3A5C; font-size: 13px; font-weight: 700; padding: 7px 16px; border-radius: 18px; cursor: pointer; transition: .2s; }
+.toolbar button:hover { border-color: #4A7FC4; }
+.toolbar button.active { background: #1B3A5C; border-color: #1B3A5C; color: #fff; }
+.sections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.sections .section { margin-bottom: 0; padding: 18px 16px; }
+/* 板块标题行右侧的 11月/Q4 周期切换按钮 */
+.period-switch { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.period-btn { border: 1px solid #D9E2EC; background: #F8F9FB; color: #1B3A5C; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; line-height: 1.2; text-align: center; }
+.period-btn span { display: block; font-size: 9px; font-weight: 500; color: #999; margin-top: 1px; white-space: nowrap; }
+.period-btn:hover { border-color: #4A7FC4; }
+.period-btn.active { background: #1B3A5C; border-color: #1B3A5C; color: #fff; }
+.period-btn.active span { color: rgba(255,255,255,0.75); }
+body[data-view="domestic"] .section:not([data-key="domestic"]),
+body[data-view="overseas"] .section:not([data-key="overseas"]),
+body[data-view="parttime"] .section:not([data-key="parttime"]),
+body[data-period="q4"] .section:not([data-period="q4"]),
+body[data-period="nov"] .section:not([data-period="nov"]) { display: none; }
+body[data-view="domestic"] .sections,
+body[data-view="overseas"] .sections,
+body[data-view="parttime"] .sections { grid-template-columns: 1fr; }
+/* 并列模式下的紧凑表格 */
+body:not(.long-mode) table.rank-table-v2 { font-size: 10px; table-layout: fixed; }
+body:not(.long-mode) table.rank-table-v2 thead th { padding: 6px 2px; font-size: 10px; }
+body:not(.long-mode) table.rank-table-v2 tbody td { padding: 6px 2px; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(1) { width: 34px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(2) { width: 42px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(3) { width: 70px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(4) { width: 118px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(5) { width: 118px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(6) { width: 54px !important; }
+body:not(.long-mode) table.rank-table-v2 .bar-mini .bar-track { width: 32px; }
+body:not(.long-mode) .summary-card { min-width: 90px; }
+body:not(.long-mode) .bar-row .bar-name { width: 110px; font-size: 11px; }
+body:not(.long-mode) .bar-row .bar-value { width: 64px; font-size: 11px; }
+/* 长图模式（?long=1）：恢复原竖向堆叠版式，PNG 截图专用（固定 Q4 三板块） */
+body.long-mode .page { width: 880px; }
+body.long-mode .toolbar { display: none; }
+body.long-mode .sections { display: block; }
+body.long-mode .section { display: block !important; }
+body.long-mode .section[data-period="nov"] { display: none !important; }
+body.long-mode .period-switch { display: none !important; }
+body.long-mode .sections .section { margin-bottom: 22px; padding: 22px 26px; }
+body.long-mode table.rank-table-v2 { font-size: 12px; table-layout: auto; }
+body.long-mode table.rank-table-v2 thead th { padding: 10px 6px; font-size: 11px; }
+body.long-mode table.rank-table-v2 tbody td { padding: 9px 6px; }
+body.long-mode .bar-row .bar-name { width: 200px; font-size: 12px; }
+body.long-mode .bar-row .bar-value { width: 80px; font-size: 12px; }
+
+/* Header */
+.header { text-align: center; margin-bottom: 28px; background: #fff; border-radius: 12px; padding: 24px 24px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
+.header h1 { font-size: 26px; font-weight: 900; color: #1B3A5C; letter-spacing: 2px; }
+.header .subtitle { font-size: 13px; color: #888; margin-top: 6px; }
+.header .divider { width: 60px; height: 3px; background: linear-gradient(90deg, #4A7FC4, #5BAF6B); margin: 14px auto 0; border-radius: 2px; }
+
+/* Section */
+.section { margin-bottom: 22px; background: #fff; border-radius: 12px; padding: 22px 26px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
+.section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.section-num { width: 32px; height: 32px; border-radius: 50%; background: #1B3A5C; color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.section-title { font-size: 18px; font-weight: 700; color: #1B3A5C; }
+
+/* Summary cards */
+.summary-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.summary-card { flex: 1; min-width: 110px; background: #F8F9FB; border-radius: 8px; padding: 10px 14px; border: 1px solid #E8ECF0; text-align: center; }
+.summary-card .label { font-size: 11px; color: #888; margin-bottom: 4px; }
+.summary-card .value { font-size: 18px; font-weight: 700; color: #1B3A5C; }
+.summary-card.highlight { background: #1B3A5C; border-color: #1B3A5C; }
+.summary-card.highlight .label { color: rgba(255,255,255,0.7); }
+.summary-card.highlight .value { color: #fff; }
+
+/* Chart block (consolidated overall) */
+.chart-block { background: #F8F9FB; border-radius: 10px; padding: 14px 22px 18px; border: 1px solid #E8ECF0; }
+.chart-title { font-size: 14px; font-weight: 700; color: #1B3A5C; margin-bottom: 6px; padding-bottom: 8px; border-bottom: 2px solid #E8EFF8; display: flex; align-items: center; gap: 8px; }
+.chart-title .dot { width: 8px; height: 8px; border-radius: 50%; }
+.chart-col-headers { display: grid; grid-template-columns: 50px 130px 1fr 1fr; gap: 12px; padding: 8px 0 10px; font-size: 11px; color: #999; font-weight: 600; align-items: end; }
+.chart-col-headers .col-eff, .chart-col-headers .col-sc { line-height: 1.3; }
+.chart-col-headers .col-eff { color: #4A7FC4; }
+.chart-col-headers .col-sc  { color: #5BAF6B; }
+.chart-col-headers .col-extra { color: #999; }
+
+/* Overall rank row — matches main dashboard: rank + name + bar-cell(eff/sc) all on one line */
+.overall-row { display: grid; grid-template-columns: 50px 130px 1fr 1fr; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px dashed #EEE; font-size: 11px; }
+.overall-row:last-child { border-bottom: none; }
+
+/* Rank medal/cell */
+.rank-cell { display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 14px; }
+.rank-cell .composite-sub { font-size: 9px; color: #888; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.rank-num { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; }
+.rank-num.rank-1 { background: #FFF8E1; color: #E8913A; font-size: 13px; }
+.rank-num.rank-2 { background: #F5F5F5; color: #888; font-size: 12px; }
+.rank-num.rank-3 { background: #FFF3E0; color: #C0703A; font-size: 12px; }
+.rank-num.rank-other { background: #F0F0F0; color: #999; }
+
+/* Name cell */
+.name-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name-cell .bu { font-size: 11px; color: #2c5ba8; font-weight: 700; letter-spacing: 0.5px; }
+.name-cell .nm { font-size: 12px; color: #333; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Bar cell — SINGLE LINE: bar | value (right of bar) | rank-text */
+.bar-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bar-cell .bar-track { flex: 1; height: 12px; background: #F0F0F0; border-radius: 6px; overflow: hidden; min-width: 60px; }
+.bar-cell .bar-fill { height: 100%; border-radius: 6px; transition: width 0.3s; min-width: 2px; }
+.bar-cell .bar-val { font-weight: 700; font-size: 12px; font-variant-numeric: tabular-nums; min-width: 52px; text-align: left; }
+.bar-cell .bar-rank-txt { font-size: 10px; color: #888; font-variant-numeric: tabular-nums; min-width: 70px; }
+.bar-cell.eff .bar-val { color: #2c5ba8; }
+.bar-cell.sc  .bar-val { color: #2c8a47; }
+
+/* Single-bar section row */
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; height: 28px; }
+.bar-row .bar-rank { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.bar-row .bar-rank.rank-1 { background: #FFF8E1; color: #E8913A; font-size: 13px; }
+.bar-row .bar-rank.rank-2 { background: #F5F5F5; color: #888; font-size: 12px; }
+.bar-row .bar-rank.rank-3 { background: #FFF3E0; color: #C0703A; font-size: 12px; }
+.bar-row .bar-rank.rank-other { background: #F8F8F8; color: #999; }
+.bar-row .bar-name { width: 200px; font-size: 12px; font-weight: 500; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.bar-row .bar-name .bu { color: #2c5ba8; font-weight: 700; margin-right: 4px; }
+.bar-row .bar-track { flex: 1; height: 18px; background: #F0F0F0; border-radius: 9px; overflow: hidden; position: relative; }
+.bar-row .bar-fill { height: 100%; border-radius: 9px; transition: width 0.3s; min-width: 2px; }
+.bar-row .bar-value { width: 80px; text-align: right; font-size: 12px; font-weight: 700; color: #333; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+/* Footer */
+.footer { text-align: center; margin-top: 14px; padding-top: 10px; border-top: 1px solid #E0E4EA; }
+.footer p { font-size: 11px; color: #bbb; }
+
+/* === 9 列精简表格（截图样式，国内/海外 section）=== */
+table.rank-table-v2 { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.rank-table-v2 thead th { background: #F8F9FB; color: #1B3A5C; padding: 10px 6px; text-align: center; font-weight: 700; font-size: 11px; border-bottom: 2px solid #E0E4EA; white-space: nowrap; }
+table.rank-table-v2 thead th.col-eff { color: #4A7FC4; }
+table.rank-table-v2 thead th.col-sc { color: #5BAF6B; }
+table.rank-table-v2 tbody td { padding: 9px 6px; text-align: center; border-bottom: 1px solid #F0F0F0; }
+table.rank-table-v2 tbody tr:hover { background: #FAFBFD; }
+table.rank-table-v2 tbody tr.promote { background: #FFFAF0; }
+table.rank-table-v2 tbody tr.promote:hover { background: #FFF5E5; }
+table.rank-table-v2 tbody tr.demote { background: #FFF5F5; }
+table.rank-table-v2 tbody tr.demote:hover { background: #FFEAEA; }
+
+table.rank-table-v2 .rank-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 700; font-size: 12px; }
+table.rank-table-v2 .rank-num.rank-1 { background: #FFF8E1; color: #E8913A; font-size: 14px; }
+table.rank-table-v2 .rank-num.rank-2 { background: #F5F5F5; color: #888; font-size: 13px; }
+table.rank-table-v2 .rank-num.rank-3 { background: #FFF3E0; color: #C0703A; font-size: 13px; }
+table.rank-table-v2 .rank-num.rank-other { background: #F0F0F0; color: #666; }
+
+table.rank-table-v2 .bu-tag { color: #2c5ba8; font-weight: 700; font-size: 11px; letter-spacing: 0.3px; }
+table.rank-table-v2 .name-cell { color: #1B3A5C; font-weight: 600; font-size: 12px; }
+table.rank-table-v2 .eff-val { color: #2c5ba8; font-weight: 700; font-variant-numeric: tabular-nums; }
+table.rank-table-v2 .score-val { color: #2c8a47; font-weight: 700; font-variant-numeric: tabular-nums; }
+table.rank-table-v2 .comp-val { color: #1B3A5C; font-weight: 900; font-variant-numeric: tabular-nums; font-size: 13px; }
+
+table.rank-table-v2 .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+table.rank-table-v2 .tag.promote { background: #FFE7C2; color: #C2700A; }
+table.rank-table-v2 .tag.demote { background: #FFD0D0; color: #C03030; }
+table.rank-table-v2 .tag.keep { background: #E0E5EC; color: #666; }
+
+table.rank-table-v2 .bar-mini { display: flex; align-items: center; gap: 4px; justify-content: center; }
+table.rank-table-v2 .bar-mini .bar-track { width: 60px; height: 8px; background: #F0F0F0; border-radius: 4px; overflow: hidden; }
+table.rank-table-v2 .bar-mini .bar-fill { height: 100%; border-radius: 4px; }
+table.rank-table-v2 .bar-mini .bar-fill.eff { background: #4A7FC4; }
+table.rank-table-v2 .bar-mini .bar-fill.score { background: #5BAF6B; }
+table.rank-table-v2 .bar-mini .bar-num { font-size: 11px; font-weight: 700; min-width: 36px; text-align: left; font-variant-numeric: tabular-nums; }
+</style><meta property="og:type" content="website" />
+<meta property="og:title" content="招聘效率看板" />
+<meta property="og:description" content="招聘效率看板·个人排名总览（2026年11月，数据周期 2026/11/1—11/30）" />
+<meta property="og:url" content="https://liuyan185.github.io/recruit-efficiency-dashboard/" />
+<title>招聘效率看板</title>
+</head><body>
+<div class="page" id="pageWrapper">
+<div class="header">
+  <h1>招聘效率看板 · 个人排名总览</h1>
+  <div class="subtitle">2026Q4排名数据</div>
+  <div class="divider"></div>
+</div>
+<div class="toolbar" id="rankToolbar">
+  <button type="button" data-view="domestic">国内全职</button>
+  <button type="button" data-view="overseas">海外全职</button>
+  <button type="button" data-view="parttime">兼职招聘</button>
+</div>
+<div class="sections" id="rankSections">
+
+<div class="section" data-key="domestic" data-period="q4">
+  <div class="section-header">
+    <div class="section-num">1</div>
+    <div class="section-title">国内全职招聘</div>
+    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-card highlight"><div class="label">Q4参与排名</div><div class="value">42人</div></div>
+    <div class="summary-card"><div class="label">人均奖金</div><div class="value">3,302</div></div>
+    <div class="summary-card"><div class="label">人均钱效</div><div class="value">2.24%</div></div>
+    <div class="summary-card"><div class="label">人均积分</div><div class="value">44</div></div>
+  </div>
+<div class="chart-block">
+  <div class="chart-title"><div class="dot" style="background:#4A7FC4"></div>整体排名（钱效/积分各占50%）全部 42 人</div>
+  <table class="rank-table-v2">
+    <thead>
+      <tr>
+        <th rowspan="2" style="width:50px">排名</th>
+        <th rowspan="2" style="width:60px">BU</th>
+        <th rowspan="2" style="width:90px">姓名</th>
+        <th colspan="2" class="col-eff" style="width:180px">钱效（50%）</th>
+        <th colspan="2" class="col-sc" style="width:180px">积分（50%）</th>
+        <th rowspan="2" style="width:80px">综合得分</th>
+      </tr>
+      <tr>
+        <th class="col-eff" style="width:75px">钱效</th>
+        <th class="col-eff" style="width:105px">赋分（0-100）</th>
+        <th class="col-sc" style="width:65px">积分</th>
+        <th class="col-sc" style="width:115px">赋分（0-100）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="rank-num rank-1">&#x1F947;</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">许诺</span></td>
+        <td><span class="eff-val">9.79%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:100.0%"></div></div><span class="bar-num">100</span></div></td>
+        <td><span class="score-val">66</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:69.5%"></div></div><span class="bar-num">70</span></div></td>
+        <td><span class="comp-val">85.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-2">&#x1F948;</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">王越</span></td>
+        <td><span class="eff-val">4.94%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:50.5%"></div></div><span class="bar-num">50</span></div></td>
+        <td><span class="score-val">95</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:100.0%"></div></div><span class="bar-num">100</span></div></td>
+        <td><span class="comp-val">75.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-3">&#x1F949;</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">纪潇雨</span></td>
+        <td><span class="eff-val">5.01%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:51.1%"></div></div><span class="bar-num">51</span></div></td>
+        <td><span class="score-val">71</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:74.7%"></div></div><span class="bar-num">75</span></div></td>
+        <td><span class="comp-val">63.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">4</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">何欣</span></td>
+        <td><span class="eff-val">2.50%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:25.5%"></div></div><span class="bar-num">25</span></div></td>
+        <td><span class="score-val">91</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:95.8%"></div></div><span class="bar-num">96</span></div></td>
+        <td><span class="comp-val">61.1</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">5</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">付玉</span></td>
+        <td><span class="eff-val">3.14%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:32.0%"></div></div><span class="bar-num">32</span></div></td>
+        <td><span class="score-val">85</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:89.5%"></div></div><span class="bar-num">89</span></div></td>
+        <td><span class="comp-val">60.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">6</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">姜宇琪</span></td>
+        <td><span class="eff-val">3.16%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:32.3%"></div></div><span class="bar-num">32</span></div></td>
+        <td><span class="score-val">84</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:88.4%"></div></div><span class="bar-num">88</span></div></td>
+        <td><span class="comp-val">60.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">7</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">林冰敏</span></td>
+        <td><span class="eff-val">2.71%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:27.6%"></div></div><span class="bar-num">27</span></div></td>
+        <td><span class="score-val">86</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:90.5%"></div></div><span class="bar-num">90</span></div></td>
+        <td><span class="comp-val">59.1</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">8</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">胡玉霆</span></td>
+        <td><span class="eff-val">5.88%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:60.1%"></div></div><span class="bar-num">60</span></div></td>
+        <td><span class="score-val">46</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:48.4%"></div></div><span class="bar-num">48</span></div></td>
+        <td><span class="comp-val">54.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">9</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">韦雪芳</span></td>
+        <td><span class="eff-val">2.08%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:21.2%"></div></div><span class="bar-num">21</span></div></td>
+        <td><span class="score-val">82</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:86.3%"></div></div><span class="bar-num">86</span></div></td>
+        <td><span class="comp-val">53.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">10</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">陈泽玲</span></td>
+        <td><span class="eff-val">3.79%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:38.7%"></div></div><span class="bar-num">38</span></div></td>
+        <td><span class="score-val">63</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:66.3%"></div></div><span class="bar-num">67</span></div></td>
+        <td><span class="comp-val">53.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">11</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">杨馨宇</span></td>
+        <td><span class="eff-val">3.98%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:40.7%"></div></div><span class="bar-num">40</span></div></td>
+        <td><span class="score-val">62</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:65.3%"></div></div><span class="bar-num">65</span></div></td>
+        <td><span class="comp-val">53.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">12</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">徐格</span></td>
+        <td><span class="eff-val">5.03%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:51.4%"></div></div><span class="bar-num">51</span></div></td>
+        <td><span class="score-val">42</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:44.2%"></div></div><span class="bar-num">44</span></div></td>
+        <td><span class="comp-val">47.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">13</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">张艳</span></td>
+        <td><span class="eff-val">2.70%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:27.6%"></div></div><span class="bar-num">27</span></div></td>
+        <td><span class="score-val">62</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:65.3%"></div></div><span class="bar-num">65</span></div></td>
+        <td><span class="comp-val">46.4</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">14</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">林瑞津</span></td>
+        <td><span class="eff-val">2.35%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:24.0%"></div></div><span class="bar-num">23</span></div></td>
+        <td><span class="score-val">62</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:65.3%"></div></div><span class="bar-num">65</span></div></td>
+        <td><span class="comp-val">44.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">15</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">谢中华</span></td>
+        <td><span class="eff-val">1.79%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:18.2%"></div></div><span class="bar-num">18</span></div></td>
+        <td><span class="score-val">62</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:65.3%"></div></div><span class="bar-num">65</span></div></td>
+        <td><span class="comp-val">42.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">16</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">李嘉成</span></td>
+        <td><span class="eff-val">1.57%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:16.0%"></div></div><span class="bar-num">16</span></div></td>
+        <td><span class="score-val">56</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:58.9%"></div></div><span class="bar-num">59</span></div></td>
+        <td><span class="comp-val">37.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">17</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">熊秋英</span></td>
+        <td><span class="eff-val">1.46%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:14.9%"></div></div><span class="bar-num">14</span></div></td>
+        <td><span class="score-val">57</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:60.0%"></div></div><span class="bar-num">60</span></div></td>
+        <td><span class="comp-val">37.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">18</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">刘明慧</span></td>
+        <td><span class="eff-val">2.03%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:20.7%"></div></div><span class="bar-num">20</span></div></td>
+        <td><span class="score-val">50</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:52.6%"></div></div><span class="bar-num">53</span></div></td>
+        <td><span class="comp-val">36.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">19</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">林岱娜</span></td>
+        <td><span class="eff-val">1.11%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:11.3%"></div></div><span class="bar-num">11</span></div></td>
+        <td><span class="score-val">55</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:57.9%"></div></div><span class="bar-num">58</span></div></td>
+        <td><span class="comp-val">35.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">文思懿</span></td>
+        <td><span class="eff-val">1.76%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:18.0%"></div></div><span class="bar-num">17</span></div></td>
+        <td><span class="score-val">45</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:47.4%"></div></div><span class="bar-num">47</span></div></td>
+        <td><span class="comp-val">32.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">21</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">李强</span></td>
+        <td><span class="eff-val">2.11%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:21.5%"></div></div><span class="bar-num">21</span></div></td>
+        <td><span class="score-val">40</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:42.1%"></div></div><span class="bar-num">42</span></div></td>
+        <td><span class="comp-val">31.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">22</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">高舒婷</span></td>
+        <td><span class="eff-val">1.79%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:18.3%"></div></div><span class="bar-num">18</span></div></td>
+        <td><span class="score-val">43</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:45.3%"></div></div><span class="bar-num">45</span></div></td>
+        <td><span class="comp-val">31.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">23</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">陈若鑫</span></td>
+        <td><span class="eff-val">2.09%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:21.4%"></div></div><span class="bar-num">21</span></div></td>
+        <td><span class="score-val">38</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:40.0%"></div></div><span class="bar-num">40</span></div></td>
+        <td><span class="comp-val">30.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">24</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">张玉苹</span></td>
+        <td><span class="eff-val">2.39%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:24.4%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="score-val">34</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:35.8%"></div></div><span class="bar-num">35</span></div></td>
+        <td><span class="comp-val">30.1</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">25</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">成东梅</span></td>
+        <td><span class="eff-val">1.76%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:18.0%"></div></div><span class="bar-num">17</span></div></td>
+        <td><span class="score-val">36</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:37.9%"></div></div><span class="bar-num">37</span></div></td>
+        <td><span class="comp-val">27.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">26</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">杨培琳</span></td>
+        <td><span class="eff-val">3.28%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:33.5%"></div></div><span class="bar-num">33</span></div></td>
+        <td><span class="score-val">21</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:22.1%"></div></div><span class="bar-num">22</span></div></td>
+        <td><span class="comp-val">27.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">27</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">黄亚青</span></td>
+        <td><span class="eff-val">1.26%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:12.9%"></div></div><span class="bar-num">12</span></div></td>
+        <td><span class="score-val">40</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:42.1%"></div></div><span class="bar-num">42</span></div></td>
+        <td><span class="comp-val">27.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">28</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">刘非凡</span></td>
+        <td><span class="eff-val">1.30%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:13.2%"></div></div><span class="bar-num">13</span></div></td>
+        <td><span class="score-val">32</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:33.7%"></div></div><span class="bar-num">33</span></div></td>
+        <td><span class="comp-val">23.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">29</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">孙江婕</span></td>
+        <td><span class="eff-val">2.09%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:21.3%"></div></div><span class="bar-num">21</span></div></td>
+        <td><span class="score-val">23</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:24.2%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="comp-val">22.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">30</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">白佩佩</span></td>
+        <td><span class="eff-val">1.38%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:14.1%"></div></div><span class="bar-num">14</span></div></td>
+        <td><span class="score-val">29</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:30.5%"></div></div><span class="bar-num">30</span></div></td>
+        <td><span class="comp-val">22.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">31</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">尹远明</span></td>
+        <td><span class="eff-val">0.95%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:9.7%"></div></div><span class="bar-num">9</span></div></td>
+        <td><span class="score-val">30</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:31.6%"></div></div><span class="bar-num">31</span></div></td>
+        <td><span class="comp-val">20.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">32</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">杨爽</span></td>
+        <td><span class="eff-val">1.02%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:10.5%"></div></div><span class="bar-num">10</span></div></td>
+        <td><span class="score-val">29</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:30.5%"></div></div><span class="bar-num">30</span></div></td>
+        <td><span class="comp-val">20.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">33</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">叶艳红</span></td>
+        <td><span class="eff-val">0.99%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:10.1%"></div></div><span class="bar-num">10</span></div></td>
+        <td><span class="score-val">23</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:24.2%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="comp-val">17.1</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">34</span></td>
+        <td><span class="bu-tag">PBU</span></td>
+        <td><span class="name-cell">陈江培</span></td>
+        <td><span class="eff-val">1.03%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:10.5%"></div></div><span class="bar-num">10</span></div></td>
+        <td><span class="score-val">16</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:16.8%"></div></div><span class="bar-num">16</span></div></td>
+        <td><span class="comp-val">13.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">35</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">吴昆</span></td>
+        <td><span class="eff-val">0.72%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:7.3%"></div></div><span class="bar-num">7</span></div></td>
+        <td><span class="score-val">15</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:15.8%"></div></div><span class="bar-num">15</span></div></td>
+        <td><span class="comp-val">11.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">36</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">陆有权</span></td>
+        <td><span class="eff-val">0.40%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:4.1%"></div></div><span class="bar-num">4</span></div></td>
+        <td><span class="score-val">15</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:15.8%"></div></div><span class="bar-num">15</span></div></td>
+        <td><span class="comp-val">9.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">37</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">冯健</span></td>
+        <td><span class="eff-val">0.55%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:5.7%"></div></div><span class="bar-num">5</span></div></td>
+        <td><span class="score-val">13</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:13.7%"></div></div><span class="bar-num">13</span></div></td>
+        <td><span class="comp-val">9.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">38</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">崔雨欣</span></td>
+        <td><span class="eff-val">0.93%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:9.5%"></div></div><span class="bar-num">9</span></div></td>
+        <td><span class="score-val">9</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:9.5%"></div></div><span class="bar-num">9</span></div></td>
+        <td><span class="comp-val">9.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">39</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">吴童</span></td>
+        <td><span class="eff-val">0.31%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:3.1%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="score-val">11</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:11.6%"></div></div><span class="bar-num">11</span></div></td>
+        <td><span class="comp-val">7.4</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">40</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">张蕊琳</span></td>
+        <td><span class="eff-val">0.52%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:5.3%"></div></div><span class="bar-num">5</span></div></td>
+        <td><span class="score-val">8</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:8.4%"></div></div><span class="bar-num">8</span></div></td>
+        <td><span class="comp-val">6.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">41</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">胡建琦</span></td>
+        <td><span class="eff-val">0.32%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:3.3%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:3.2%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="comp-val">3.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">42</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">黎榕洁</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div></div>
+
+<div class="section" data-key="overseas" data-period="q4">
+  <div class="section-header">
+    <div class="section-num">2</div>
+    <div class="section-title">海外全职招聘</div>
+    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-card highlight"><div class="label">Q4参与排名</div><div class="value">26人</div></div>
+    <div class="summary-card"><div class="label">人均奖金</div><div class="value">3,634</div></div>
+    <div class="summary-card"><div class="label">人均钱效</div><div class="value">1.22%</div></div>
+    <div class="summary-card"><div class="label">人均积分</div><div class="value">26</div></div>
+  </div>
+<div class="chart-block">
+  <div class="chart-title"><div class="dot" style="background:#4A7FC4"></div>整体排名（钱效/积分各占50%）全部 26 人</div>
+  <table class="rank-table-v2">
+    <thead>
+      <tr>
+        <th rowspan="2" style="width:50px">排名</th>
+        <th rowspan="2" style="width:60px">BU</th>
+        <th rowspan="2" style="width:90px">姓名</th>
+        <th colspan="2" class="col-eff" style="width:180px">钱效（50%）</th>
+        <th colspan="2" class="col-sc" style="width:180px">积分（50%）</th>
+        <th rowspan="2" style="width:80px">综合得分</th>
+      </tr>
+      <tr>
+        <th class="col-eff" style="width:75px">钱效</th>
+        <th class="col-eff" style="width:105px">赋分（0-100）</th>
+        <th class="col-sc" style="width:65px">积分</th>
+        <th class="col-sc" style="width:115px">赋分（0-100）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="rank-num rank-1">&#x1F947;</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">NOWAK DANIEL</span></td>
+        <td><span class="eff-val">5.77%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:100.0%"></div></div><span class="bar-num">100</span></div></td>
+        <td><span class="score-val">66</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:76.7%"></div></div><span class="bar-num">75</span></div></td>
+        <td><span class="comp-val">88.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-2">&#x1F948;</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xiaoli Chen</span></td>
+        <td><span class="eff-val">3.91%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:67.8%"></div></div><span class="bar-num">67</span></div></td>
+        <td><span class="score-val">86</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:100.0%"></div></div><span class="bar-num">100</span></div></td>
+        <td><span class="comp-val">83.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-3">&#x1F949;</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Die Hu</span></td>
+        <td><span class="eff-val">3.04%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:52.7%"></div></div><span class="bar-num">52</span></div></td>
+        <td><span class="score-val">71</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:82.6%"></div></div><span class="bar-num">81</span></div></td>
+        <td><span class="comp-val">67.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">4</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xinyue Li</span></td>
+        <td><span class="eff-val">2.20%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:38.2%"></div></div><span class="bar-num">38</span></div></td>
+        <td><span class="score-val">78</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:90.7%"></div></div><span class="bar-num">89</span></div></td>
+        <td><span class="comp-val">64.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">5</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xuefeng Zheng</span></td>
+        <td><span class="eff-val">2.63%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:45.6%"></div></div><span class="bar-num">45</span></div></td>
+        <td><span class="score-val">60</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:69.8%"></div></div><span class="bar-num">70</span></div></td>
+        <td><span class="comp-val">57.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">6</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Qianwen Zhang</span></td>
+        <td><span class="eff-val">2.51%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:43.5%"></div></div><span class="bar-num">43</span></div></td>
+        <td><span class="score-val">57</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:66.3%"></div></div><span class="bar-num">65</span></div></td>
+        <td><span class="comp-val">54.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">7</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Vivian/Hsiao Hsuan Chen</span></td>
+        <td><span class="eff-val">1.96%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:34.0%"></div></div><span class="bar-num">33</span></div></td>
+        <td><span class="score-val">41</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:47.7%"></div></div><span class="bar-num">47</span></div></td>
+        <td><span class="comp-val">40.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">8</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Zichun Wang</span></td>
+        <td><span class="eff-val">1.34%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:23.2%"></div></div><span class="bar-num">23</span></div></td>
+        <td><span class="score-val">33</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:38.4%"></div></div><span class="bar-num">37</span></div></td>
+        <td><span class="comp-val">30.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">9</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Qiwen Yan</span></td>
+        <td><span class="eff-val">1.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:17.3%"></div></div><span class="bar-num">17</span></div></td>
+        <td><span class="score-val">28</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:32.6%"></div></div><span class="bar-num">32</span></div></td>
+        <td><span class="comp-val">24.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">10</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Yue Hao</span></td>
+        <td><span class="eff-val">0.91%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:15.8%"></div></div><span class="bar-num">15</span></div></td>
+        <td><span class="score-val">23</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:26.7%"></div></div><span class="bar-num">27</span></div></td>
+        <td><span class="comp-val">21.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">11</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Jie Liu</span></td>
+        <td><span class="eff-val">0.97%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:16.9%"></div></div><span class="bar-num">16</span></div></td>
+        <td><span class="score-val">21</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:24.4%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="comp-val">20.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">12</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xiaoran Wang</span></td>
+        <td><span class="eff-val">1.62%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:28.1%"></div></div><span class="bar-num">28</span></div></td>
+        <td><span class="score-val">6</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:7.0%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="comp-val">17.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">13</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Dami Wen</span></td>
+        <td><span class="eff-val">0.92%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:15.9%"></div></div><span class="bar-num">15</span></div></td>
+        <td><span class="score-val">15</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:17.4%"></div></div><span class="bar-num">17</span></div></td>
+        <td><span class="comp-val">16.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">14</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Yusi Chen</span></td>
+        <td><span class="eff-val">0.81%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:14.0%"></div></div><span class="bar-num">14</span></div></td>
+        <td><span class="score-val">16</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:18.6%"></div></div><span class="bar-num">18</span></div></td>
+        <td><span class="comp-val">16.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">15</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Vicky</span></td>
+        <td><span class="eff-val">0.42%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:7.3%"></div></div><span class="bar-num">7</span></div></td>
+        <td><span class="score-val">20</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:23.3%"></div></div><span class="bar-num">23</span></div></td>
+        <td><span class="comp-val">15.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">16</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Zibo Wang</span></td>
+        <td><span class="eff-val">0.54%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:9.3%"></div></div><span class="bar-num">9</span></div></td>
+        <td><span class="score-val">15</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:17.4%"></div></div><span class="bar-num">17</span></div></td>
+        <td><span class="comp-val">13.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">17</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Zirui Xue</span></td>
+        <td><span class="eff-val">0.51%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:8.8%"></div></div><span class="bar-num">8</span></div></td>
+        <td><span class="score-val">11</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:12.8%"></div></div><span class="bar-num">12</span></div></td>
+        <td><span class="comp-val">10.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">18</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Eva</span></td>
+        <td><span class="eff-val">0.18%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:3.1%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="score-val">6</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:7.0%"></div></div><span class="bar-num">7</span></div></td>
+        <td><span class="comp-val">5.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">19</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xiaohan Li</span></td>
+        <td><span class="eff-val">0.17%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:2.9%"></div></div><span class="bar-num">2</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:3.5%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="comp-val">3.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Zhihan Sun</span></td>
+        <td><span class="eff-val">0.12%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:2.1%"></div></div><span class="bar-num">2</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:3.5%"></div></div><span class="bar-num">4</span></div></td>
+        <td><span class="comp-val">3.1</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">21</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">张玮琛</span></td>
+        <td><span class="eff-val">0.10%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.7%"></div></div><span class="bar-num">1</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:3.5%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="comp-val">2.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">22</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Alexis DEME</span></td>
+        <td><span class="eff-val">0.09%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">1</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:3.5%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="comp-val">2.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">23</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Ilona COZETTE</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">23</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Neumannová Karolína</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">23</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">刘逍</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">23</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Yi Chen</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div></div>
+
+<div class="section" data-key="parttime" data-period="q4">
+  <div class="section-header">
+    <div class="section-num">3</div>
+    <div class="section-title">兼职招聘</div>
+    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-card highlight"><div class="label">Q4参与排名</div><div class="value">41人</div></div>
+    <div class="summary-card"><div class="label">人均奖金</div><div class="value">2,202</div></div>
+  </div>
+<div class="chart-block">
+  <div class="chart-title"><div class="dot" style="background:#E8913A"></div>Q4应发奖金排名 全部41人</div>
+  <div class="bar-row">
+    <div class="bar-rank rank-1">&#x1F947;</div>
+    <div class="bar-name"><span class="bu">FBU</span>FREJ DAGMARA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:100.0%;background:#E8913A"></div></div>
+    <div class="bar-value">13,499元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-2">&#x1F948;</div>
+    <div class="bar-name"><span class="bu">GEU</span>刘琪Qi</div>
+    <div class="bar-track"><div class="bar-fill" style="width:81.3%;background:#E8913A"></div></div>
+    <div class="bar-value">10,981元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-3">&#x1F949;</div>
+    <div class="bar-name"><span class="bu">GEU</span>陈贵飞Guifei</div>
+    <div class="bar-track"><div class="bar-fill" style="width:78.0%;background:#E8913A"></div></div>
+    <div class="bar-value">10,532元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">4</div>
+    <div class="bar-name"><span class="bu">PBU</span>Jessie Chen</div>
+    <div class="bar-track"><div class="bar-fill" style="width:51.9%;background:#E8913A"></div></div>
+    <div class="bar-value">7,010元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">5</div>
+    <div class="bar-name"><span class="bu">PBU</span>Wei Yan Shirley Lee</div>
+    <div class="bar-track"><div class="bar-fill" style="width:43.0%;background:#E8913A"></div></div>
+    <div class="bar-value">5,802元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">6</div>
+    <div class="bar-name"><span class="bu">GUS</span>Xiaolong Jia</div>
+    <div class="bar-track"><div class="bar-fill" style="width:38.7%;background:#E8913A"></div></div>
+    <div class="bar-value">5,219元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">7</div>
+    <div class="bar-name"><span class="bu">FBU</span>YANG HAO</div>
+    <div class="bar-track"><div class="bar-fill" style="width:31.2%;background:#E8913A"></div></div>
+    <div class="bar-value">4,215元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">8</div>
+    <div class="bar-name"><span class="bu">PBU</span>Yuqing Liu</div>
+    <div class="bar-track"><div class="bar-fill" style="width:31.2%;background:#E8913A"></div></div>
+    <div class="bar-value">4,210元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">9</div>
+    <div class="bar-name"><span class="bu">FBU</span>马可</div>
+    <div class="bar-track"><div class="bar-fill" style="width:20.9%;background:#E8913A"></div></div>
+    <div class="bar-value">2,825元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">10</div>
+    <div class="bar-name"><span class="bu">GEU</span>Shuyu LIN</div>
+    <div class="bar-track"><div class="bar-fill" style="width:20.7%;background:#E8913A"></div></div>
+    <div class="bar-value">2,795元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">11</div>
+    <div class="bar-name"><span class="bu">FBU</span>陈俊劼</div>
+    <div class="bar-track"><div class="bar-fill" style="width:12.8%;background:#E8913A"></div></div>
+    <div class="bar-value">1,727元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">12</div>
+    <div class="bar-name"><span class="bu">FBU</span>Bingyi Li</div>
+    <div class="bar-track"><div class="bar-fill" style="width:12.7%;background:#E8913A"></div></div>
+    <div class="bar-value">1,719元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">13</div>
+    <div class="bar-name"><span class="bu">GEU</span>Tianshu SHEN</div>
+    <div class="bar-track"><div class="bar-fill" style="width:12.2%;background:#E8913A"></div></div>
+    <div class="bar-value">1,647元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">14</div>
+    <div class="bar-name"><span class="bu">PBU</span>Weimeng Ouyang</div>
+    <div class="bar-track"><div class="bar-fill" style="width:11.9%;background:#E8913A"></div></div>
+    <div class="bar-value">1,602元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">15</div>
+    <div class="bar-name"><span class="bu">GEU</span>Ying XI</div>
+    <div class="bar-track"><div class="bar-fill" style="width:10.3%;background:#E8913A"></div></div>
+    <div class="bar-value">1,389元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">16</div>
+    <div class="bar-name"><span class="bu">FBU</span>Sujie HUA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:9.5%;background:#E8913A"></div></div>
+    <div class="bar-value">1,282元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">17</div>
+    <div class="bar-name"><span class="bu">GUS</span>林丽芳</div>
+    <div class="bar-track"><div class="bar-fill" style="width:9.3%;background:#E8913A"></div></div>
+    <div class="bar-value">1,252元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">18</div>
+    <div class="bar-name"><span class="bu">FBU</span>GRZESIAK KAMIL</div>
+    <div class="bar-track"><div class="bar-fill" style="width:9.0%;background:#E8913A"></div></div>
+    <div class="bar-value">1,215元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">19</div>
+    <div class="bar-name"><span class="bu">FBU</span>Haiqin Sun</div>
+    <div class="bar-track"><div class="bar-fill" style="width:8.9%;background:#E8913A"></div></div>
+    <div class="bar-value">1,202元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">20</div>
+    <div class="bar-name"><span class="bu">FBU</span>WANG NA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:8.8%;background:#E8913A"></div></div>
+    <div class="bar-value">1,187元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">21</div>
+    <div class="bar-name"><span class="bu">FBU</span>LI SHASHA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:6.0%;background:#E8913A"></div></div>
+    <div class="bar-value">810元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">22</div>
+    <div class="bar-name"><span class="bu">FBU</span>PENG NANCHUAN</div>
+    <div class="bar-track"><div class="bar-fill" style="width:5.7%;background:#E8913A"></div></div>
+    <div class="bar-value">774元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">23</div>
+    <div class="bar-name"><span class="bu">FBU</span>Vykopalová Marie</div>
+    <div class="bar-track"><div class="bar-fill" style="width:4.3%;background:#E8913A"></div></div>
+    <div class="bar-value">579元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">24</div>
+    <div class="bar-name"><span class="bu">FBU</span>杨圆媛</div>
+    <div class="bar-track"><div class="bar-fill" style="width:4.2%;background:#E8913A"></div></div>
+    <div class="bar-value">563元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">25</div>
+    <div class="bar-name"><span class="bu">GUS</span>Yanchi Zhan</div>
+    <div class="bar-track"><div class="bar-fill" style="width:4.2%;background:#E8913A"></div></div>
+    <div class="bar-value">560元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">26</div>
+    <div class="bar-name"><span class="bu">PBU</span>Mathias XU</div>
+    <div class="bar-track"><div class="bar-fill" style="width:4.0%;background:#E8913A"></div></div>
+    <div class="bar-value">534元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">27</div>
+    <div class="bar-name"><span class="bu">FBU</span>Yining Liu</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.9%;background:#E8913A"></div></div>
+    <div class="bar-value">521元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">28</div>
+    <div class="bar-name"><span class="bu">FBU</span>Di FARNWALT</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.8%;background:#E8913A"></div></div>
+    <div class="bar-value">510元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">28</div>
+    <div class="bar-name"><span class="bu">GUS</span>Sha Liu</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.8%;background:#E8913A"></div></div>
+    <div class="bar-value">510元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">30</div>
+    <div class="bar-name"><span class="bu">PBU</span>Yijie He</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.6%;background:#E8913A"></div></div>
+    <div class="bar-value">490元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">30</div>
+    <div class="bar-name"><span class="bu">PBU</span>Shiyu Qi</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.6%;background:#E8913A"></div></div>
+    <div class="bar-value">490元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">32</div>
+    <div class="bar-name"><span class="bu">FBU</span>房千千</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.2%;background:#E8913A"></div></div>
+    <div class="bar-value">432元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">33</div>
+    <div class="bar-name"><span class="bu">LBU</span>罗华兰</div>
+    <div class="bar-track"><div class="bar-fill" style="width:2.8%;background:#E8913A"></div></div>
+    <div class="bar-value">375元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">34</div>
+    <div class="bar-name"><span class="bu">FBU</span>ROSINSKA ANNA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:2.8%;background:#E8913A"></div></div>
+    <div class="bar-value">374元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">35</div>
+    <div class="bar-name"><span class="bu">FBU</span>RUMIAO,KOHUT</div>
+    <div class="bar-track"><div class="bar-fill" style="width:2.6%;background:#E8913A"></div></div>
+    <div class="bar-value">356元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">36</div>
+    <div class="bar-name"><span class="bu">LBU</span>郭颖颖</div>
+    <div class="bar-track"><div class="bar-fill" style="width:2.2%;background:#E8913A"></div></div>
+    <div class="bar-value">297元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">37</div>
+    <div class="bar-name"><span class="bu">FBU</span>Frank Wang</div>
+    <div class="bar-track"><div class="bar-fill" style="width:2.2%;background:#E8913A"></div></div>
+    <div class="bar-value">297元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">38</div>
+    <div class="bar-name"><span class="bu">FBU</span>Hermione ADJOVI</div>
+    <div class="bar-track"><div class="bar-fill" style="width:1.5%;background:#E8913A"></div></div>
+    <div class="bar-value">160元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">38</div>
+    <div class="bar-name"><span class="bu">FBU</span>Maggie/ Mengjie Gao</div>
+    <div class="bar-track"><div class="bar-fill" style="width:1.5%;background:#E8913A"></div></div>
+    <div class="bar-value">160元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">40</div>
+    <div class="bar-name"><span class="bu">FBU</span>Yulin LI</div>
+    <div class="bar-track"><div class="bar-fill" style="width:1.5%;background:#E8913A"></div></div>
+    <div class="bar-value">150元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">41</div>
+    <div class="bar-name"><span class="bu">FBU</span>胡馨元</div>
+    <div class="bar-track"><div class="bar-fill" style="width:1.5%;background:#E8913A"></div></div>
+    <div class="bar-value">40元</div>
+  </div>
+</div></div>
+
+<div class="section" data-key="domestic" data-period="nov">
+  <div class="section-header">
+    <div class="section-num">1</div>
+    <div class="section-title">国内全职招聘</div>
+    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-card highlight"><div class="label">11月参与排名</div><div class="value">42人</div></div>
+    <div class="summary-card"><div class="label">人均奖金</div><div class="value">1,601</div></div>
+    <div class="summary-card"><div class="label">人均钱效</div><div class="value">1.11%</div></div>
+    <div class="summary-card"><div class="label">人均积分</div><div class="value">19</div></div>
+  </div>
+<div class="chart-block">
+  <div class="chart-title"><div class="dot" style="background:#4A7FC4"></div>整体排名（钱效/积分各占50%）全部 42 人</div>
+  <table class="rank-table-v2">
+    <thead>
+      <tr>
+        <th rowspan="2" style="width:50px">排名</th>
+        <th rowspan="2" style="width:60px">BU</th>
+        <th rowspan="2" style="width:90px">姓名</th>
+        <th colspan="2" class="col-eff" style="width:180px">钱效（50%）</th>
+        <th colspan="2" class="col-sc" style="width:180px">积分（50%）</th>
+        <th rowspan="2" style="width:80px">综合得分</th>
+      </tr>
+      <tr>
+        <th class="col-eff" style="width:75px">钱效</th>
+        <th class="col-eff" style="width:105px">赋分（0-100）</th>
+        <th class="col-sc" style="width:65px">积分</th>
+        <th class="col-sc" style="width:115px">赋分（0-100）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="rank-num rank-1">&#x1F947;</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">许诺</span></td>
+        <td><span class="eff-val">5.61%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:100.0%"></div></div><span class="bar-num">100</span></div></td>
+        <td><span class="score-val">42</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:77.8%"></div></div><span class="bar-num">45</span></div></td>
+        <td><span class="comp-val">72.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-2">&#x1F948;</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">胡玉霆</span></td>
+        <td><span class="eff-val">4.87%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:86.9%"></div></div><span class="bar-num">86</span></div></td>
+        <td><span class="score-val">35</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:64.8%"></div></div><span class="bar-num">38</span></div></td>
+        <td><span class="comp-val">62.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-3">&#x1F949;</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">纪潇雨</span></td>
+        <td><span class="eff-val">3.64%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:65.0%"></div></div><span class="bar-num">64</span></div></td>
+        <td><span class="score-val">48</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:88.9%"></div></div><span class="bar-num">52</span></div></td>
+        <td><span class="comp-val">58.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">4</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">杨馨宇</span></td>
+        <td><span class="eff-val">2.93%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:52.3%"></div></div><span class="bar-num">52</span></div></td>
+        <td><span class="score-val">42</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:77.8%"></div></div><span class="bar-num">45</span></div></td>
+        <td><span class="comp-val">48.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">5</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">韦雪芳</span></td>
+        <td><span class="eff-val">1.87%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:33.3%"></div></div><span class="bar-num">33</span></div></td>
+        <td><span class="score-val">54</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:100.0%"></div></div><span class="bar-num">58</span></div></td>
+        <td><span class="comp-val">45.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">6</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">张艳</span></td>
+        <td><span class="eff-val">2.03%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:36.2%"></div></div><span class="bar-num">36</span></div></td>
+        <td><span class="score-val">47</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:87.0%"></div></div><span class="bar-num">50</span></div></td>
+        <td><span class="comp-val">43.4</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">7</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">姜宇琪</span></td>
+        <td><span class="eff-val">1.70%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:30.3%"></div></div><span class="bar-num">30</span></div></td>
+        <td><span class="score-val">42</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:77.8%"></div></div><span class="bar-num">45</span></div></td>
+        <td><span class="comp-val">37.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">8</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">林冰敏</span></td>
+        <td><span class="eff-val">1.66%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:29.6%"></div></div><span class="bar-num">29</span></div></td>
+        <td><span class="score-val">38</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:70.4%"></div></div><span class="bar-num">40</span></div></td>
+        <td><span class="comp-val">35.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">9</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">陈泽玲</span></td>
+        <td><span class="eff-val">1.86%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:33.1%"></div></div><span class="bar-num">33</span></div></td>
+        <td><span class="score-val">30</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:55.6%"></div></div><span class="bar-num">33</span></div></td>
+        <td><span class="comp-val">33.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">10</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">何欣</span></td>
+        <td><span class="eff-val">1.11%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:19.8%"></div></div><span class="bar-num">19</span></div></td>
+        <td><span class="score-val">32</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:59.3%"></div></div><span class="bar-num">34</span></div></td>
+        <td><span class="comp-val">27.1</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">11</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">李强</span></td>
+        <td><span class="eff-val">1.37%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:24.4%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="score-val">26</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:48.1%"></div></div><span class="bar-num">27</span></div></td>
+        <td><span class="comp-val">26.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">12</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">高舒婷</span></td>
+        <td><span class="eff-val">1.22%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:21.8%"></div></div><span class="bar-num">21</span></div></td>
+        <td><span class="score-val">26</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:48.1%"></div></div><span class="bar-num">27</span></div></td>
+        <td><span class="comp-val">24.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">13</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">刘非凡</span></td>
+        <td><span class="eff-val">1.12%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:20.0%"></div></div><span class="bar-num">19</span></div></td>
+        <td><span class="score-val">27</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:50.0%"></div></div><span class="bar-num">29</span></div></td>
+        <td><span class="comp-val">24.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">14</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">张玉苹</span></td>
+        <td><span class="eff-val">1.35%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:24.2%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="score-val">19</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:35.2%"></div></div><span class="bar-num">20</span></div></td>
+        <td><span class="comp-val">22.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">15</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">成东梅</span></td>
+        <td><span class="eff-val">1.15%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:20.5%"></div></div><span class="bar-num">20</span></div></td>
+        <td><span class="score-val">21</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:38.9%"></div></div><span class="bar-num">22</span></div></td>
+        <td><span class="comp-val">21.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">16</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">文思懿</span></td>
+        <td><span class="eff-val">0.79%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:14.1%"></div></div><span class="bar-num">14</span></div></td>
+        <td><span class="score-val">23</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:42.6%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="comp-val">19.4</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">17</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">尹远明</span></td>
+        <td><span class="eff-val">0.71%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:12.7%"></div></div><span class="bar-num">12</span></div></td>
+        <td><span class="score-val">24</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:44.4%"></div></div><span class="bar-num">25</span></div></td>
+        <td><span class="comp-val">19.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">18</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">杨爽</span></td>
+        <td><span class="eff-val">0.78%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:13.9%"></div></div><span class="bar-num">13</span></div></td>
+        <td><span class="score-val">21</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:38.9%"></div></div><span class="bar-num">22</span></div></td>
+        <td><span class="comp-val">18.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">19</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">熊秋英</span></td>
+        <td><span class="eff-val">0.75%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:13.5%"></div></div><span class="bar-num">13</span></div></td>
+        <td><span class="score-val">19</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:35.2%"></div></div><span class="bar-num">20</span></div></td>
+        <td><span class="comp-val">16.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">HQU</span></td>
+        <td><span class="name-cell">孙江婕</span></td>
+        <td><span class="eff-val">0.94%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:16.8%"></div></div><span class="bar-num">16</span></div></td>
+        <td><span class="score-val">13</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:24.1%"></div></div><span class="bar-num">14</span></div></td>
+        <td><span class="comp-val">15.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">21</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">谢中华</span></td>
+        <td><span class="eff-val">0.55%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:9.8%"></div></div><span class="bar-num">9</span></div></td>
+        <td><span class="score-val">17</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:31.5%"></div></div><span class="bar-num">18</span></div></td>
+        <td><span class="comp-val">14.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">22</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">王越</span></td>
+        <td><span class="eff-val">0.76%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:13.5%"></div></div><span class="bar-num">13</span></div></td>
+        <td><span class="score-val">13</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:24.1%"></div></div><span class="bar-num">13</span></div></td>
+        <td><span class="comp-val">13.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">23</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">刘明慧</span></td>
+        <td><span class="eff-val">0.56%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:10.0%"></div></div><span class="bar-num">10</span></div></td>
+        <td><span class="score-val">14</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:25.9%"></div></div><span class="bar-num">15</span></div></td>
+        <td><span class="comp-val">12.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">24</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">林岱娜</span></td>
+        <td><span class="eff-val">0.34%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:6.1%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="score-val">17</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:31.5%"></div></div><span class="bar-num">18</span></div></td>
+        <td><span class="comp-val">12.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">25</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">杨培琳</span></td>
+        <td><span class="eff-val">0.97%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:17.3%"></div></div><span class="bar-num">17</span></div></td>
+        <td><span class="score-val">6</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:11.1%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="comp-val">11.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">26</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">叶艳红</span></td>
+        <td><span class="eff-val">0.72%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:12.8%"></div></div><span class="bar-num">12</span></div></td>
+        <td><span class="score-val">10</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:18.5%"></div></div><span class="bar-num">10</span></div></td>
+        <td><span class="comp-val">11.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">27</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">吴昆</span></td>
+        <td><span class="eff-val">0.59%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:10.5%"></div></div><span class="bar-num">10</span></div></td>
+        <td><span class="score-val">12</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:22.2%"></div></div><span class="bar-num">12</span></div></td>
+        <td><span class="comp-val">11.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">28</span></td>
+        <td><span class="bu-tag">LBU</span></td>
+        <td><span class="name-cell">黄亚青</span></td>
+        <td><span class="eff-val">0.47%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:8.4%"></div></div><span class="bar-num">8</span></div></td>
+        <td><span class="score-val">13</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:24.1%"></div></div><span class="bar-num">13</span></div></td>
+        <td><span class="comp-val">11.2</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">29</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">徐格</span></td>
+        <td><span class="eff-val">0.82%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:14.7%"></div></div><span class="bar-num">14</span></div></td>
+        <td><span class="score-val">6</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:11.1%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="comp-val">10.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">30</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">张蕊琳</span></td>
+        <td><span class="eff-val">0.39%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:7.0%"></div></div><span class="bar-num">7</span></div></td>
+        <td><span class="score-val">8</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:14.8%"></div></div><span class="bar-num">8</span></div></td>
+        <td><span class="comp-val">7.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">31</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">陆有权</span></td>
+        <td><span class="eff-val">0.28%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:5.0%"></div></div><span class="bar-num">4</span></div></td>
+        <td><span class="score-val">9</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:16.7%"></div></div><span class="bar-num">9</span></div></td>
+        <td><span class="comp-val">7.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">32</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">吴童</span></td>
+        <td><span class="eff-val">0.31%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:5.5%"></div></div><span class="bar-num">5</span></div></td>
+        <td><span class="score-val">8</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:14.8%"></div></div><span class="bar-num">8</span></div></td>
+        <td><span class="comp-val">7.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">33</span></td>
+        <td><span class="bu-tag">PBU</span></td>
+        <td><span class="name-cell">陈江培</span></td>
+        <td><span class="eff-val">0.34%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:6.2%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="score-val">6</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:11.1%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="comp-val">6.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">34</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">崔雨欣</span></td>
+        <td><span class="eff-val">0.49%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:8.7%"></div></div><span class="bar-num">8</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:5.6%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="comp-val">6.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">35</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">陈若鑫</span></td>
+        <td><span class="eff-val">0.31%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:5.5%"></div></div><span class="bar-num">5</span></div></td>
+        <td><span class="score-val">5</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:9.3%"></div></div><span class="bar-num">5</span></div></td>
+        <td><span class="comp-val">5.4</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">36</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">白佩佩</span></td>
+        <td><span class="eff-val">0.28%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:5.0%"></div></div><span class="bar-num">4</span></div></td>
+        <td><span class="score-val">4</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:7.4%"></div></div><span class="bar-num">5</span></div></td>
+        <td><span class="comp-val">5.1</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">37</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">李嘉成</span></td>
+        <td><span class="eff-val">0.25%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:4.4%"></div></div><span class="bar-num">4</span></div></td>
+        <td><span class="score-val">5</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:9.3%"></div></div><span class="bar-num">5</span></div></td>
+        <td><span class="comp-val">4.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">38</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">胡建琦</span></td>
+        <td><span class="eff-val">0.32%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:5.7%"></div></div><span class="bar-num">5</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:5.6%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="comp-val">4.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">39</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">冯健</span></td>
+        <td><span class="eff-val">0.18%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:3.2%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="score-val">5</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:9.3%"></div></div><span class="bar-num">5</span></div></td>
+        <td><span class="comp-val">4.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">40</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">林瑞津</span></td>
+        <td><span class="eff-val">0.24%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:4.3%"></div></div><span class="bar-num">4</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:5.6%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="comp-val">3.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">41</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">付玉</span></td>
+        <td><span class="eff-val">0.04%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:5.6%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="comp-val">2.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">42</span></td>
+        <td><span class="bu-tag">ABU</span></td>
+        <td><span class="name-cell">黎榕洁</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div></div>
+
+<div class="section" data-key="overseas" data-period="nov">
+  <div class="section-header">
+    <div class="section-num">2</div>
+    <div class="section-title">海外全职招聘</div>
+    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-card highlight"><div class="label">11月参与排名</div><div class="value">26人</div></div>
+    <div class="summary-card"><div class="label">人均奖金</div><div class="value">1,975</div></div>
+    <div class="summary-card"><div class="label">人均钱效</div><div class="value">0.67%</div></div>
+    <div class="summary-card"><div class="label">人均积分</div><div class="value">12</div></div>
+  </div>
+<div class="chart-block">
+  <div class="chart-title"><div class="dot" style="background:#4A7FC4"></div>整体排名（钱效/积分各占50%）全部 26 人</div>
+  <table class="rank-table-v2">
+    <thead>
+      <tr>
+        <th rowspan="2" style="width:50px">排名</th>
+        <th rowspan="2" style="width:60px">BU</th>
+        <th rowspan="2" style="width:90px">姓名</th>
+        <th colspan="2" class="col-eff" style="width:180px">钱效（50%）</th>
+        <th colspan="2" class="col-sc" style="width:180px">积分（50%）</th>
+        <th rowspan="2" style="width:80px">综合得分</th>
+      </tr>
+      <tr>
+        <th class="col-eff" style="width:75px">钱效</th>
+        <th class="col-eff" style="width:105px">赋分（0-100）</th>
+        <th class="col-sc" style="width:65px">积分</th>
+        <th class="col-sc" style="width:115px">赋分（0-100）</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="rank-num rank-1">&#x1F947;</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xuefeng Zheng</span></td>
+        <td><span class="eff-val">2.31%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:77.9%"></div></div><span class="bar-num">77</span></div></td>
+        <td><span class="score-val">48</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:100.0%"></div></div><span class="bar-num">100</span></div></td>
+        <td><span class="comp-val">89.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-2">&#x1F948;</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">NOWAK DANIEL</span></td>
+        <td><span class="eff-val">2.96%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:100.0%"></div></div><span class="bar-num">100</span></div></td>
+        <td><span class="score-val">33</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:68.8%"></div></div><span class="bar-num">67</span></div></td>
+        <td><span class="comp-val">83.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-3">&#x1F949;</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Die Hu</span></td>
+        <td><span class="eff-val">2.27%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:76.6%"></div></div><span class="bar-num">76</span></div></td>
+        <td><span class="score-val">41</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:85.4%"></div></div><span class="bar-num">84</span></div></td>
+        <td><span class="comp-val">80.3</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">4</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Qianwen Zhang</span></td>
+        <td><span class="eff-val">2.05%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:69.3%"></div></div><span class="bar-num">69</span></div></td>
+        <td><span class="score-val">39</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:81.2%"></div></div><span class="bar-num">79</span></div></td>
+        <td><span class="comp-val">74.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">5</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xiaoli Chen</span></td>
+        <td><span class="eff-val">1.76%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:59.6%"></div></div><span class="bar-num">59</span></div></td>
+        <td><span class="score-val">39</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:81.2%"></div></div><span class="bar-num">79</span></div></td>
+        <td><span class="comp-val">69.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">6</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xinyue Li</span></td>
+        <td><span class="eff-val">1.20%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:40.7%"></div></div><span class="bar-num">40</span></div></td>
+        <td><span class="score-val">30</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:62.5%"></div></div><span class="bar-num">61</span></div></td>
+        <td><span class="comp-val">51.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">7</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Zichun Wang</span></td>
+        <td><span class="eff-val">0.91%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:30.6%"></div></div><span class="bar-num">30</span></div></td>
+        <td><span class="score-val">12</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:25.0%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="comp-val">27.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">8</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Dami Wen</span></td>
+        <td><span class="eff-val">0.73%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:24.7%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="score-val">12</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:25.0%"></div></div><span class="bar-num">24</span></div></td>
+        <td><span class="comp-val">24.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">9</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Vivian/Hsiao Hsuan Chen</span></td>
+        <td><span class="eff-val">0.58%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:19.6%"></div></div><span class="bar-num">19</span></div></td>
+        <td><span class="score-val">11</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:22.9%"></div></div><span class="bar-num">23</span></div></td>
+        <td><span class="comp-val">21.4</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">10</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Qiwen Yan</span></td>
+        <td><span class="eff-val">0.58%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:19.7%"></div></div><span class="bar-num">19</span></div></td>
+        <td><span class="score-val">9</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:18.8%"></div></div><span class="bar-num">18</span></div></td>
+        <td><span class="comp-val">19.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">11</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Yue Hao</span></td>
+        <td><span class="eff-val">0.39%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:13.3%"></div></div><span class="bar-num">13</span></div></td>
+        <td><span class="score-val">9</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:18.8%"></div></div><span class="bar-num">19</span></div></td>
+        <td><span class="comp-val">16.1</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">12</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Jie Liu</span></td>
+        <td><span class="eff-val">0.39%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:13.3%"></div></div><span class="bar-num">13</span></div></td>
+        <td><span class="score-val">9</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:18.8%"></div></div><span class="bar-num">18</span></div></td>
+        <td><span class="comp-val">15.9</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">13</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xiaoran Wang</span></td>
+        <td><span class="eff-val">0.68%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:22.9%"></div></div><span class="bar-num">22</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:6.2%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="comp-val">14.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">14</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Yusi Chen</span></td>
+        <td><span class="eff-val">0.21%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:7.0%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="score-val">4</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:8.3%"></div></div><span class="bar-num">8</span></div></td>
+        <td><span class="comp-val">7.8</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">15</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Zhihan Sun</span></td>
+        <td><span class="eff-val">0.12%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:4.0%"></div></div><span class="bar-num">4</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:6.2%"></div></div><span class="bar-num">7</span></div></td>
+        <td><span class="comp-val">5.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">16</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">张玮琛</span></td>
+        <td><span class="eff-val">0.10%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:3.3%"></div></div><span class="bar-num">3</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:6.2%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="comp-val">4.7</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">17</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Alexis DEME</span></td>
+        <td><span class="eff-val">0.09%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:2.9%"></div></div><span class="bar-num">2</span></div></td>
+        <td><span class="score-val">3</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:6.2%"></div></div><span class="bar-num">6</span></div></td>
+        <td><span class="comp-val">4.5</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">18</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Eva</span></td>
+        <td><span class="eff-val">0.05%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.7%"></div></div><span class="bar-num">1</span></div></td>
+        <td><span class="score-val">2</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:4.2%"></div></div><span class="bar-num">4</span></div></td>
+        <td><span class="comp-val">3.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">19</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Vicky</span></td>
+        <td><span class="eff-val">0.02%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">2</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:4.2%"></div></div><span class="bar-num">4</span></div></td>
+        <td><span class="comp-val">2.6</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Zibo Wang</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Zirui Xue</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">GUS</span></td>
+        <td><span class="name-cell">Xiaohan Li</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Ilona COZETTE</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">Neumannová Karolína</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">FBU</span></td>
+        <td><span class="name-cell">刘逍</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+      <tr>
+        <td><span class="rank-num rank-other">20</span></td>
+        <td><span class="bu-tag">GEU</span></td>
+        <td><span class="name-cell">Yi Chen</span></td>
+        <td><span class="eff-val">0.00%</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill eff" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="score-val">0</span></td>
+        <td><div class="bar-mini"><div class="bar-track"><div class="bar-fill score" style="width:1.5%"></div></div><span class="bar-num">0</span></div></td>
+        <td><span class="comp-val">0.0</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div></div>
+
+<div class="section" data-key="parttime" data-period="nov">
+  <div class="section-header">
+    <div class="section-num">3</div>
+    <div class="section-title">兼职招聘</div>
+    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-card highlight"><div class="label">11月参与排名</div><div class="value">30人</div></div>
+    <div class="summary-card"><div class="label">人均奖金</div><div class="value">1,575</div></div>
+  </div>
+<div class="chart-block">
+  <div class="chart-title"><div class="dot" style="background:#E8913A"></div>11月应发奖金排名 全部30人</div>
+  <div class="bar-row">
+    <div class="bar-rank rank-1">&#x1F947;</div>
+    <div class="bar-name"><span class="bu">GEU</span>刘琪Qi</div>
+    <div class="bar-track"><div class="bar-fill" style="width:100.0%;background:#E8913A"></div></div>
+    <div class="bar-value">10,491元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-2">&#x1F948;</div>
+    <div class="bar-name"><span class="bu">PBU</span>Jessie Chen</div>
+    <div class="bar-track"><div class="bar-fill" style="width:62.3%;background:#E8913A"></div></div>
+    <div class="bar-value">6,539元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-3">&#x1F949;</div>
+    <div class="bar-name"><span class="bu">GEU</span>陈贵飞Guifei</div>
+    <div class="bar-track"><div class="bar-fill" style="width:45.1%;background:#E8913A"></div></div>
+    <div class="bar-value">4,730元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">4</div>
+    <div class="bar-name"><span class="bu">GUS</span>Xiaolong Jia</div>
+    <div class="bar-track"><div class="bar-fill" style="width:28.1%;background:#E8913A"></div></div>
+    <div class="bar-value">2,943元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">5</div>
+    <div class="bar-name"><span class="bu">PBU</span>Yuqing Liu</div>
+    <div class="bar-track"><div class="bar-fill" style="width:24.0%;background:#E8913A"></div></div>
+    <div class="bar-value">2,519元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">6</div>
+    <div class="bar-name"><span class="bu">FBU</span>FREJ DAGMARA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:23.6%;background:#E8913A"></div></div>
+    <div class="bar-value">2,475元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">7</div>
+    <div class="bar-name"><span class="bu">FBU</span>马可</div>
+    <div class="bar-track"><div class="bar-fill" style="width:22.1%;background:#E8913A"></div></div>
+    <div class="bar-value">2,315元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">8</div>
+    <div class="bar-name"><span class="bu">GEU</span>Shuyu LIN</div>
+    <div class="bar-track"><div class="bar-fill" style="width:21.6%;background:#E8913A"></div></div>
+    <div class="bar-value">2,261元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">9</div>
+    <div class="bar-name"><span class="bu">PBU</span>Weimeng Ouyang</div>
+    <div class="bar-track"><div class="bar-fill" style="width:15.3%;background:#E8913A"></div></div>
+    <div class="bar-value">1,602元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">10</div>
+    <div class="bar-name"><span class="bu">FBU</span>Sujie HUA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:12.2%;background:#E8913A"></div></div>
+    <div class="bar-value">1,282元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">11</div>
+    <div class="bar-name"><span class="bu">GEU</span>Tianshu SHEN</div>
+    <div class="bar-track"><div class="bar-fill" style="width:10.2%;background:#E8913A"></div></div>
+    <div class="bar-value">1,068元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">12</div>
+    <div class="bar-name"><span class="bu">FBU</span>陈俊劼</div>
+    <div class="bar-track"><div class="bar-fill" style="width:9.0%;background:#E8913A"></div></div>
+    <div class="bar-value">942元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">13</div>
+    <div class="bar-name"><span class="bu">FBU</span>Bingyi Li</div>
+    <div class="bar-track"><div class="bar-fill" style="width:7.8%;background:#E8913A"></div></div>
+    <div class="bar-value">816元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">14</div>
+    <div class="bar-name"><span class="bu">GEU</span>Ying XI</div>
+    <div class="bar-track"><div class="bar-fill" style="width:7.7%;background:#E8913A"></div></div>
+    <div class="bar-value">810元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">14</div>
+    <div class="bar-name"><span class="bu">FBU</span>LI SHASHA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:7.7%;background:#E8913A"></div></div>
+    <div class="bar-value">810元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">16</div>
+    <div class="bar-name"><span class="bu">FBU</span>PENG NANCHUAN</div>
+    <div class="bar-track"><div class="bar-fill" style="width:7.4%;background:#E8913A"></div></div>
+    <div class="bar-value">774元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">17</div>
+    <div class="bar-name"><span class="bu">FBU</span>Haiqin Sun</div>
+    <div class="bar-track"><div class="bar-fill" style="width:5.5%;background:#E8913A"></div></div>
+    <div class="bar-value">579元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">18</div>
+    <div class="bar-name"><span class="bu">FBU</span>杨圆媛</div>
+    <div class="bar-track"><div class="bar-fill" style="width:5.4%;background:#E8913A"></div></div>
+    <div class="bar-value">563元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">19</div>
+    <div class="bar-name"><span class="bu">PBU</span>Wei Yan Shirley Lee</div>
+    <div class="bar-track"><div class="bar-fill" style="width:5.1%;background:#E8913A"></div></div>
+    <div class="bar-value">534元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">20</div>
+    <div class="bar-name"><span class="bu">GUS</span>Sha Liu</div>
+    <div class="bar-track"><div class="bar-fill" style="width:4.9%;background:#E8913A"></div></div>
+    <div class="bar-value">510元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">21</div>
+    <div class="bar-name"><span class="bu">PBU</span>Shiyu Qi</div>
+    <div class="bar-track"><div class="bar-fill" style="width:4.7%;background:#E8913A"></div></div>
+    <div class="bar-value">490元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">22</div>
+    <div class="bar-name"><span class="bu">FBU</span>房千千</div>
+    <div class="bar-track"><div class="bar-fill" style="width:4.1%;background:#E8913A"></div></div>
+    <div class="bar-value">432元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">23</div>
+    <div class="bar-name"><span class="bu">FBU</span>Yining Liu</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.7%;background:#E8913A"></div></div>
+    <div class="bar-value">387元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">24</div>
+    <div class="bar-name"><span class="bu">FBU</span>ROSINSKA ANNA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.6%;background:#E8913A"></div></div>
+    <div class="bar-value">374元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">25</div>
+    <div class="bar-name"><span class="bu">FBU</span>RUMIAO,KOHUT</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.4%;background:#E8913A"></div></div>
+    <div class="bar-value">356元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">26</div>
+    <div class="bar-name"><span class="bu">FBU</span>WANG NA</div>
+    <div class="bar-track"><div class="bar-fill" style="width:3.1%;background:#E8913A"></div></div>
+    <div class="bar-value">330元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">27</div>
+    <div class="bar-name"><span class="bu">LBU</span>郭颖颖</div>
+    <div class="bar-track"><div class="bar-fill" style="width:1.5%;background:#E8913A"></div></div>
+    <div class="bar-value">117元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">28</div>
+    <div class="bar-name"><span class="bu">FBU</span>Frank Wang</div>
+    <div class="bar-track"><div class="bar-fill" style="width:1.5%;background:#E8913A"></div></div>
+    <div class="bar-value">82元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">29</div>
+    <div class="bar-name"><span class="bu">GUS</span>Yanchi Zhan</div>
+    <div class="bar-track"><div class="bar-fill" style="width:1.5%;background:#E8913A"></div></div>
+    <div class="bar-value">66元</div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-rank rank-other">30</div>
+    <div class="bar-name"><span class="bu">FBU</span>胡馨元</div>
+    <div class="bar-track"><div class="bar-fill" style="width:1.5%;background:#E8913A"></div></div>
+    <div class="bar-value">40元</div>
+  </div>
+</div></div>
+</div>
+
+<div class="footer">
+  <p>招聘效率看板 · 2026Q4 · 数据截至2026年11月</p>
+</div>
+</div>
+<script>
+(function () {
+  if (new URLSearchParams(location.search).get('long') === '1') {
+    document.body.classList.add('long-mode');
+    return;
+  }
+  var btns = document.querySelectorAll('.toolbar button:not(#periodToggle)');
+  function setView(v) {
+    document.body.setAttribute('data-view', v);
+    btns.forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === v); });
+  }
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () { setView(b.getAttribute('data-view')); });
+  });
+
+  // 板块标题行右侧的 11月 / Q4 周期按钮，默认 Q4
+  var periodBtns = document.querySelectorAll('.period-btn');
+  function setPeriod(p) {
+    document.body.setAttribute('data-period', p);
+    periodBtns.forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-period') === p); });
+  }
+  periodBtns.forEach(function (b) {
+    b.addEventListener('click', function () { setPeriod(b.getAttribute('data-period')); });
+  });
+
+  // 打开 HTML 默认显示国内全职排名（Q4）
+  setView('domestic');
+  setPeriod('q4');
+})();
+</script>
+</body></html>
