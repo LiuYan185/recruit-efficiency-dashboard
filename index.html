@@ -7,19 +7,25 @@ body { font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: #
 .page { width: min(1680px, 96vw); margin: 0 auto; padding: 36px 30px 16px; background: #F5F6F8; }
 
 /* === 并列布局 + 筛选按钮（v1.7.0）=== */
-.toolbar { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; background: #fff; border-radius: 12px; padding: 14px 18px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
+.toolbar { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 14px 0 0; background: transparent; border-radius: 0; padding: 0; box-shadow: none; }
 .toolbar button { border: 1px solid #D9E2EC; background: #F8F9FB; color: #1B3A5C; font-size: 13px; font-weight: 700; padding: 7px 16px; border-radius: 18px; cursor: pointer; transition: .2s; }
 .toolbar button:hover { border-color: #4A7FC4; }
-.toolbar button.active { background: #1B3A5C; border-color: #1B3A5C; color: #fff; }
+.toolbar button.active { background: #1B3A5C; border-color: #1B3A5C; color: #fff; animation: none !important; box-shadow: 0 2px 6px rgba(27,58,92,0.3); }
+/* 筛选按钮边框呼吸扩散，提醒可点击（对齐集团干部报表按钮效果） */
+@keyframes breatheGlow { 0% { box-shadow: 0 0 0 0 rgba(27,58,92,0.40); } 70% { box-shadow: 0 0 0 6px rgba(27,58,92,0); } 100% { box-shadow: 0 0 0 0 rgba(27,58,92,0); } }
+.toolbar button:not(.active) { animation: breatheGlow 2s infinite; }
 .sections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .sections .section { margin-bottom: 0; padding: 18px 16px; }
 /* 板块标题行右侧的 11月/Q4 周期切换按钮 */
 .period-switch { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.period-hint { font-size: 10px; font-weight: 500; color: rgba(120,130,145,0.55); white-space: nowrap; margin-right: 2px; }
 .period-btn { border: 1px solid #E8913A; background: #FFF3E0; color: #B9650A; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; line-height: 1.2; text-align: center; }
 .period-btn span { display: block; font-size: 9px; font-weight: 500; color: #C2700A; margin-top: 1px; white-space: nowrap; }
 .period-btn:hover { background: #FFE7C2; border-color: #D97A20; }
-.period-btn.active { background: #1B3A5C; border-color: #1B3A5C; color: #fff; }
+.period-btn.active { background: #1B3A5C; border-color: #1B3A5C; color: #fff; animation: none !important; box-shadow: 0 2px 6px rgba(27,58,92,0.3); }
 .period-btn.active span { color: rgba(255,255,255,0.75); }
+@keyframes breatheGlowOrange { 0% { box-shadow: 0 0 0 0 rgba(232,145,58,0.45); } 70% { box-shadow: 0 0 0 5px rgba(232,145,58,0); } 100% { box-shadow: 0 0 0 0 rgba(232,145,58,0); } }
+.period-btn:not(.active) { animation: breatheGlowOrange 2s infinite; }
 body[data-view="domestic"] .section:not([data-key="domestic"]),
 body[data-view="overseas"] .section:not([data-key="overseas"]),
 body[data-view="parttime"] .section:not([data-key="parttime"]),
@@ -169,20 +175,19 @@ table.rank-table-v2 .bar-mini .bar-fill.score { background: #5BAF6B; }
 table.rank-table-v2 .bar-mini .bar-num { font-size: 11px; font-weight: 700; min-width: 36px; text-align: left; font-variant-numeric: tabular-nums; }
 </style><meta property="og:type" content="website" />
 <meta property="og:title" content="招聘效率看板" />
-<meta property="og:description" content="招聘效率看板·个人排名总览（2026年11月，数据周期 2026/11/1—11/30）" />
+<meta property="og:description" content="招聘效率看板·个人排名总览（2026年11月，数据周期 2026/11/01—11/30）" />
 <meta property="og:url" content="https://liuyan185.github.io/recruit-efficiency-dashboard/" />
-<title>招聘效率看板</title>
 </head><body>
 <div class="page" id="pageWrapper">
 <div class="header">
   <h1>招聘效率看板 · 个人排名总览</h1>
   <div class="subtitle"></div>
   <div class="divider"></div>
-</div>
-<div class="toolbar" id="rankToolbar">
-  <button type="button" data-view="domestic">国内全职</button>
-  <button type="button" data-view="overseas">海外全职</button>
-  <button type="button" data-view="parttime">兼职招聘</button>
+  <div class="toolbar" id="rankToolbar">
+    <button type="button" data-view="domestic">国内全职</button>
+    <button type="button" data-view="overseas">海外全职</button>
+    <button type="button" data-view="parttime">兼职招聘</button>
+  </div>
 </div>
 <div class="sections" id="rankSections">
 
@@ -190,7 +195,7 @@ table.rank-table-v2 .bar-mini .bar-num { font-size: 11px; font-weight: 700; min-
   <div class="section-header">
     <div class="section-num">1</div>
     <div class="section-title">国内全职招聘</div>
-    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+    <div class="period-switch"><span class="period-hint">点击可切换查看</span><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
   </div>
 
   <div class="summary-row">
@@ -647,7 +652,7 @@ table.rank-table-v2 .bar-mini .bar-num { font-size: 11px; font-weight: 700; min-
   <div class="section-header">
     <div class="section-num">2</div>
     <div class="section-title">海外全职招聘</div>
-    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+    <div class="period-switch"><span class="period-hint">点击可切换查看</span><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
   </div>
 
   <div class="summary-row">
@@ -944,7 +949,7 @@ table.rank-table-v2 .bar-mini .bar-num { font-size: 11px; font-weight: 700; min-
   <div class="section-header">
     <div class="section-num">3</div>
     <div class="section-title">兼职招聘</div>
-    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+    <div class="period-switch"><span class="period-hint">点击可切换查看</span><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
   </div>
 
   <div class="summary-row">
@@ -1205,7 +1210,7 @@ table.rank-table-v2 .bar-mini .bar-num { font-size: 11px; font-weight: 700; min-
   <div class="section-header">
     <div class="section-num">1</div>
     <div class="section-title">国内全职招聘</div>
-    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+    <div class="period-switch"><span class="period-hint">点击可切换查看</span><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
   </div>
 
   <div class="summary-row">
@@ -1662,7 +1667,7 @@ table.rank-table-v2 .bar-mini .bar-num { font-size: 11px; font-weight: 700; min-
   <div class="section-header">
     <div class="section-num">2</div>
     <div class="section-title">海外全职招聘</div>
-    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+    <div class="period-switch"><span class="period-hint">点击可切换查看</span><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
   </div>
 
   <div class="summary-row">
@@ -1959,7 +1964,7 @@ table.rank-table-v2 .bar-mini .bar-num { font-size: 11px; font-weight: 700; min-
   <div class="section-header">
     <div class="section-num">3</div>
     <div class="section-title">兼职招聘</div>
-    <div class="period-switch"><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
+    <div class="period-switch"><span class="period-hint">点击可切换查看</span><button type="button" class="period-btn" data-period="q4">Q4排名<span>(2026/10/1—2026/11/30)</span></button><button type="button" class="period-btn" data-period="nov">11月排名<span>(2026/11/1—2026/11/30)</span></button></div>
   </div>
 
   <div class="summary-row">
