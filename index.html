@@ -18,9 +18,9 @@ body { font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: #
 .sections .section { margin-bottom: 0; padding: 18px 16px; }
 /* 板块标题行右侧的 11月/Q4 周期切换按钮 */
 .period-switch { margin-left: auto; display: flex; gap: 6px; align-items: center; }
-.period-hint { font-size: 10px; font-weight: 500; color: rgba(120,130,145,0.55); white-space: nowrap; margin-right: 2px; }
-.period-btn { border: 1px solid #E8913A; background: #FFF3E0; color: #B9650A; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; line-height: 1.2; text-align: center; }
-.period-btn span { display: block; font-size: 9px; font-weight: 500; color: #C2700A; margin-top: 1px; white-space: nowrap; }
+.period-hint { font-size: 12px; font-weight: 500; color: rgba(120,130,145,0.65); white-space: nowrap; margin-right: 4px; }
+.period-btn { border: 1px solid #E8913A; background: #FFF3E0; color: #B9650A; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 6px; cursor: pointer; line-height: 1.25; text-align: center; }
+.period-btn span { display: block; font-size: 11px; font-weight: 500; color: #C2700A; margin-top: 2px; white-space: nowrap; }
 .period-btn:hover { background: #FFE7C2; border-color: #D97A20; }
 .period-btn.active { background: #1B3A5C; border-color: #1B3A5C; color: #fff; animation: none !important; box-shadow: 0 2px 6px rgba(27,58,92,0.3); }
 .period-btn.active span { color: rgba(255,255,255,0.75); }
@@ -34,10 +34,19 @@ body[data-period="nov"] .section:not([data-period="nov"]) { display: none; }
 body[data-view="domestic"] .sections,
 body[data-view="overseas"] .sections,
 body[data-view="parttime"] .sections { grid-template-columns: 1fr; }
-/* 并列模式下的紧凑表格 */
-body:not(.long-mode) table.rank-table-v2 { font-size: 10px; table-layout: fixed; }
-body:not(.long-mode) table.rank-table-v2 thead th { padding: 6px 2px; font-size: 10px; }
-body:not(.long-mode) table.rank-table-v2 tbody td { padding: 6px 2px; }
+/* 并列模式下的表格（单板块全宽，字号放大提升可读性） */
+body:not(.long-mode) table.rank-table-v2 { font-size: 13px; table-layout: fixed; }
+body:not(.long-mode) table.rank-table-v2 thead th { padding: 8px 4px; font-size: 12px; }
+body:not(.long-mode) table.rank-table-v2 tbody td { padding: 8px 4px; }
+body:not(.long-mode) table.rank-table-v2 .name-cell { font-size: 14px; }
+body:not(.long-mode) table.rank-table-v2 .bu-tag { font-size: 13px; }
+body:not(.long-mode) table.rank-table-v2 .comp-val { font-size: 15px; }
+body:not(.long-mode) table.rank-table-v2 .rank-num { font-size: 14px; }
+body:not(.long-mode) table.rank-table-v2 .rank-num.rank-1 { font-size: 16px; }
+body:not(.long-mode) table.rank-table-v2 .rank-num.rank-2,
+body:not(.long-mode) table.rank-table-v2 .rank-num.rank-3 { font-size: 15px; }
+body:not(.long-mode) table.rank-table-v2 .bar-mini .bar-num { font-size: 13px; }
+body:not(.long-mode) table.rank-table-v2 .tag { font-size: 12px; }
 body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(1) { width: 34px !important; }
 body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(2) { width: 42px !important; }
 body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(3) { width: 70px !important; }
@@ -46,8 +55,9 @@ body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(5) { 
 body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(6) { width: 54px !important; }
 body:not(.long-mode) table.rank-table-v2 .bar-mini .bar-track { width: 32px; }
 body:not(.long-mode) .summary-card { min-width: 90px; }
-body:not(.long-mode) .bar-row .bar-name { width: 110px; font-size: 11px; }
-body:not(.long-mode) .bar-row .bar-value { width: 64px; font-size: 11px; }
+body:not(.long-mode) .bar-row .bar-name { width: 140px; font-size: 13px; }
+body:not(.long-mode) .bar-row .bar-value { width: 74px; font-size: 13px; }
+body:not(.long-mode) .bar-row .bar-rank { font-size: 13px; }
 /* 长图模式（?long=1）：恢复原竖向堆叠版式，PNG 截图专用（固定 Q4 三板块） */
 body.long-mode .page { width: 880px; }
 body.long-mode .toolbar { display: none; }
