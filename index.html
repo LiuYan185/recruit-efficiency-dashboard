@@ -31,22 +31,22 @@ body[data-view="overseas"] .section:not([data-key="overseas"]),
 body[data-view="parttime"] .section:not([data-key="parttime"]),
 body[data-period="q4"] .section:not([data-period="q4"]),
 body[data-period="nov"] .section:not([data-period="nov"]) { display: none; }
-body[data-view="domestic"] .sections,
-body[data-view="overseas"] .sections,
-body[data-view="parttime"] .sections { grid-template-columns: 1fr; }
+body:not(.long-mode)[data-view="domestic"] .sections,
+body:not(.long-mode)[data-view="overseas"] .sections,
+body:not(.long-mode)[data-view="parttime"] .sections { grid-template-columns: 1fr; max-width: 1000px; margin: 0 auto; }
 /* 并列模式下的表格（单板块全宽，字号放大提升可读性） */
-body:not(.long-mode) table.rank-table-v2 { font-size: 15px; table-layout: fixed; }
-body:not(.long-mode) table.rank-table-v2 thead th { padding: 8px 4px; font-size: 16px; }
+body:not(.long-mode) table.rank-table-v2 { font-size: 16px; table-layout: fixed; }
+body:not(.long-mode) table.rank-table-v2 thead th { padding: 8px 4px; font-size: 17px; }
 body:not(.long-mode) table.rank-table-v2 tbody td { padding: 6px 4px; }
-body:not(.long-mode) table.rank-table-v2 .name-cell { font-size: 16px; }
-body:not(.long-mode) table.rank-table-v2 .bu-tag { font-size: 15px; }
-body:not(.long-mode) table.rank-table-v2 .comp-val { font-size: 18px; }
-body:not(.long-mode) table.rank-table-v2 .rank-num { font-size: 16px; width: 30px; height: 30px; }
-body:not(.long-mode) table.rank-table-v2 .rank-num.rank-1 { font-size: 18px; }
+body:not(.long-mode) table.rank-table-v2 .name-cell { font-size: 17px; }
+body:not(.long-mode) table.rank-table-v2 .bu-tag { font-size: 16px; }
+body:not(.long-mode) table.rank-table-v2 .comp-val { font-size: 19px; }
+body:not(.long-mode) table.rank-table-v2 .rank-num { font-size: 17px; width: 30px; height: 30px; }
+body:not(.long-mode) table.rank-table-v2 .rank-num.rank-1 { font-size: 19px; }
 body:not(.long-mode) table.rank-table-v2 .rank-num.rank-2,
-body:not(.long-mode) table.rank-table-v2 .rank-num.rank-3 { font-size: 17px; }
-body:not(.long-mode) table.rank-table-v2 .bar-mini .bar-num { font-size: 15px; }
-body:not(.long-mode) table.rank-table-v2 .tag { font-size: 14px; }
+body:not(.long-mode) table.rank-table-v2 .rank-num.rank-3 { font-size: 18px; }
+body:not(.long-mode) table.rank-table-v2 .bar-mini .bar-num { font-size: 16px; }
+body:not(.long-mode) table.rank-table-v2 .tag { font-size: 15px; }
 body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(1) { width: 40px !important; }
 body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(2) { width: 46px !important; }
 body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(3) { width: 78px !important; }
@@ -55,9 +55,9 @@ body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(5) { 
 body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(6) { width: 60px !important; }
 body:not(.long-mode) table.rank-table-v2 .bar-mini .bar-track { width: 40px; }
 body:not(.long-mode) .summary-card { min-width: 100px; }
-body:not(.long-mode) .bar-row .bar-name { width: 160px; font-size: 15px; }
-body:not(.long-mode) .bar-row .bar-value { width: 84px; font-size: 15px; }
-body:not(.long-mode) .bar-row .bar-rank { font-size: 15px; }
+body:not(.long-mode) .bar-row .bar-name { width: 160px; font-size: 16px; }
+body:not(.long-mode) .bar-row .bar-value { width: 84px; font-size: 16px; }
+body:not(.long-mode) .bar-row .bar-rank { font-size: 16px; }
 /* 长图模式（?long=1）：恢复原竖向堆叠版式，PNG 截图专用（固定 Q4 三板块） */
 body.long-mode .page { width: 880px; }
 body.long-mode .toolbar { display: none; }
@@ -66,16 +66,16 @@ body.long-mode .section { display: block !important; }
 body.long-mode .section[data-period="nov"] { display: none !important; }
 body.long-mode .period-switch { display: none !important; }
 body.long-mode .sections .section { margin-bottom: 18px; padding: 16px 22px; }
-body.long-mode table.rank-table-v2 { font-size: 15px; table-layout: auto; }
-body.long-mode table.rank-table-v2 thead th { padding: 8px 5px; font-size: 16px; }
+body.long-mode table.rank-table-v2 { font-size: 16px; table-layout: auto; }
+body.long-mode table.rank-table-v2 thead th { padding: 8px 5px; font-size: 17px; }
 body.long-mode table.rank-table-v2 tbody td { padding: 7px 5px; }
-body.long-mode table.rank-table-v2 .name-cell { font-size: 16px; }
-body.long-mode table.rank-table-v2 .bu-tag { font-size: 15px; }
-body.long-mode table.rank-table-v2 .comp-val { font-size: 18px; }
-body.long-mode table.rank-table-v2 .bar-mini .bar-num { font-size: 15px; }
-body.long-mode table.rank-table-v2 .rank-num { font-size: 15px; width: 30px; height: 30px; }
-body.long-mode .bar-row .bar-name { width: 220px; font-size: 15px; }
-body.long-mode .bar-row .bar-value { width: 90px; font-size: 15px; }
+body.long-mode table.rank-table-v2 .name-cell { font-size: 17px; }
+body.long-mode table.rank-table-v2 .bu-tag { font-size: 16px; }
+body.long-mode table.rank-table-v2 .comp-val { font-size: 19px; }
+body.long-mode table.rank-table-v2 .bar-mini .bar-num { font-size: 16px; }
+body.long-mode table.rank-table-v2 .rank-num { font-size: 16px; width: 30px; height: 30px; }
+body.long-mode .bar-row .bar-name { width: 220px; font-size: 16px; }
+body.long-mode .bar-row .bar-value { width: 90px; font-size: 16px; }
 
 /* Header */
 .header { text-align: center; margin-bottom: 28px; background: #fff; border-radius: 12px; padding: 24px 24px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
@@ -87,14 +87,14 @@ body.long-mode .bar-row .bar-value { width: 90px; font-size: 15px; }
 /* Section */
 .section { margin-bottom: 22px; background: #fff; border-radius: 12px; padding: 22px 26px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
 .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.section-num { width: 32px; height: 32px; border-radius: 50%; background: #1B3A5C; color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.section-title { font-size: 18px; font-weight: 700; color: #1B3A5C; }
+.section-num { width: 34px; height: 34px; border-radius: 50%; background: #1B3A5C; color: #fff; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.section-title { font-size: 20px; font-weight: 700; color: #1B3A5C; }
 
 /* Summary cards */
 .summary-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 .summary-card { flex: 1; min-width: 110px; background: #F8F9FB; border-radius: 8px; padding: 10px 14px; border: 1px solid #E8ECF0; text-align: center; }
-.summary-card .label { font-size: 13px; color: #888; margin-bottom: 5px; }
-.summary-card .value { font-size: 21px; font-weight: 700; color: #1B3A5C; }
+.summary-card .label { font-size: 14px; color: #888; margin-bottom: 5px; }
+.summary-card .value { font-size: 23px; font-weight: 700; color: #1B3A5C; }
 .summary-card.highlight { background: #1B3A5C; border-color: #1B3A5C; }
 .summary-card.highlight .label { color: rgba(255,255,255,0.7); }
 .summary-card.highlight .value { color: #fff; }
