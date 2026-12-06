@@ -14,8 +14,8 @@ body { font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: #
 /* 筛选按钮边框呼吸扩散，提醒可点击（对齐集团干部报表按钮效果） */
 @keyframes breatheGlow { 0% { box-shadow: 0 0 0 0 rgba(27,58,92,0.40); } 70% { box-shadow: 0 0 0 6px rgba(27,58,92,0); } 100% { box-shadow: 0 0 0 0 rgba(27,58,92,0); } }
 .toolbar button:not(.active) { animation: breatheGlow 2s infinite; }
-.sections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
-.sections .section { margin-bottom: 0; padding: 18px 16px; }
+.sections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.sections .section { margin-bottom: 0; padding: 14px 13px; }
 /* 板块标题行右侧的 11月/Q4 周期切换按钮 */
 .period-switch { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 .period-hint { font-size: 12px; font-weight: 500; color: rgba(120,130,145,0.65); white-space: nowrap; margin-right: 4px; }
@@ -36,8 +36,8 @@ body[data-view="overseas"] .sections,
 body[data-view="parttime"] .sections { grid-template-columns: 1fr; }
 /* 并列模式下的表格（单板块全宽，字号放大提升可读性） */
 body:not(.long-mode) table.rank-table-v2 { font-size: 15px; table-layout: fixed; }
-body:not(.long-mode) table.rank-table-v2 thead th { padding: 11px 6px; font-size: 16px; }
-body:not(.long-mode) table.rank-table-v2 tbody td { padding: 9px 5px; }
+body:not(.long-mode) table.rank-table-v2 thead th { padding: 8px 4px; font-size: 16px; }
+body:not(.long-mode) table.rank-table-v2 tbody td { padding: 6px 4px; }
 body:not(.long-mode) table.rank-table-v2 .name-cell { font-size: 16px; }
 body:not(.long-mode) table.rank-table-v2 .bu-tag { font-size: 15px; }
 body:not(.long-mode) table.rank-table-v2 .comp-val { font-size: 18px; }
@@ -47,12 +47,12 @@ body:not(.long-mode) table.rank-table-v2 .rank-num.rank-2,
 body:not(.long-mode) table.rank-table-v2 .rank-num.rank-3 { font-size: 17px; }
 body:not(.long-mode) table.rank-table-v2 .bar-mini .bar-num { font-size: 15px; }
 body:not(.long-mode) table.rank-table-v2 .tag { font-size: 14px; }
-body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(1) { width: 44px !important; }
-body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(2) { width: 52px !important; }
-body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(3) { width: 86px !important; }
-body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(4) { width: 140px !important; }
-body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(5) { width: 140px !important; }
-body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(6) { width: 64px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(1) { width: 40px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(2) { width: 46px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(3) { width: 78px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(4) { width: 128px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(5) { width: 128px !important; }
+body:not(.long-mode) table.rank-table-v2 thead tr:first-child th:nth-child(6) { width: 60px !important; }
 body:not(.long-mode) table.rank-table-v2 .bar-mini .bar-track { width: 40px; }
 body:not(.long-mode) .summary-card { min-width: 100px; }
 body:not(.long-mode) .bar-row .bar-name { width: 160px; font-size: 15px; }
@@ -65,10 +65,10 @@ body.long-mode .sections { display: block; }
 body.long-mode .section { display: block !important; }
 body.long-mode .section[data-period="nov"] { display: none !important; }
 body.long-mode .period-switch { display: none !important; }
-body.long-mode .sections .section { margin-bottom: 22px; padding: 22px 26px; }
+body.long-mode .sections .section { margin-bottom: 18px; padding: 16px 22px; }
 body.long-mode table.rank-table-v2 { font-size: 15px; table-layout: auto; }
-body.long-mode table.rank-table-v2 thead th { padding: 11px 7px; font-size: 16px; }
-body.long-mode table.rank-table-v2 tbody td { padding: 10px 7px; }
+body.long-mode table.rank-table-v2 thead th { padding: 8px 5px; font-size: 16px; }
+body.long-mode table.rank-table-v2 tbody td { padding: 7px 5px; }
 body.long-mode table.rank-table-v2 .name-cell { font-size: 16px; }
 body.long-mode table.rank-table-v2 .bu-tag { font-size: 15px; }
 body.long-mode table.rank-table-v2 .comp-val { font-size: 18px; }
