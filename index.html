@@ -15,9 +15,9 @@ body { font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; background: #
 .sections .section { margin-bottom: 0; padding: 18px 16px; }
 /* 板块标题行右侧的 11月/Q4 周期切换按钮 */
 .period-switch { margin-left: auto; display: flex; gap: 6px; align-items: center; }
-.period-btn { border: 1px solid #D9E2EC; background: #F8F9FB; color: #1B3A5C; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; line-height: 1.2; text-align: center; }
-.period-btn span { display: block; font-size: 9px; font-weight: 500; color: #999; margin-top: 1px; white-space: nowrap; }
-.period-btn:hover { border-color: #4A7FC4; }
+.period-btn { border: 1px solid #E8913A; background: #FFF3E0; color: #B9650A; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; line-height: 1.2; text-align: center; }
+.period-btn span { display: block; font-size: 9px; font-weight: 500; color: #C2700A; margin-top: 1px; white-space: nowrap; }
+.period-btn:hover { background: #FFE7C2; border-color: #D97A20; }
 .period-btn.active { background: #1B3A5C; border-color: #1B3A5C; color: #fff; }
 .period-btn.active span { color: rgba(255,255,255,0.75); }
 body[data-view="domestic"] .section:not([data-key="domestic"]),
@@ -60,6 +60,7 @@ body.long-mode .bar-row .bar-value { width: 80px; font-size: 12px; }
 .header { text-align: center; margin-bottom: 28px; background: #fff; border-radius: 12px; padding: 24px 24px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
 .header h1 { font-size: 26px; font-weight: 900; color: #1B3A5C; letter-spacing: 2px; }
 .header .subtitle { font-size: 13px; color: #888; margin-top: 6px; }
+.header .subtitle:empty { display: none; }
 .header .divider { width: 60px; height: 3px; background: linear-gradient(90deg, #4A7FC4, #5BAF6B); margin: 14px auto 0; border-radius: 2px; }
 
 /* Section */
@@ -175,7 +176,7 @@ table.rank-table-v2 .bar-mini .bar-num { font-size: 11px; font-weight: 700; min-
 <div class="page" id="pageWrapper">
 <div class="header">
   <h1>招聘效率看板 · 个人排名总览</h1>
-  <div class="subtitle">2026Q4排名数据</div>
+  <div class="subtitle"></div>
   <div class="divider"></div>
 </div>
 <div class="toolbar" id="rankToolbar">
